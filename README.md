@@ -63,9 +63,3 @@ CODE/
 ├── backend/        # Spring Boot application
 └── frontend/       # React + Vite application
 ```
-
-## 📸 Screenshots
-Coming soon...
-
-## 📄 License
-MIT License
