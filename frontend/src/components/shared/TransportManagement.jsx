@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { FaBus, FaMapMarkerAlt, FaPlus, FaTrash, FaClock, FaUser, FaCheck } from "react-icons/fa";
 import { toast } from "react-toastify";
+
+const STORAGE_KEY = "cms_transport_routes";
 
 const initialRoutes = [
   { id: 1, routeNo: "R-01", from: "City Center", to: "College Gate", departure: "07:30 AM", arrival: "08:15 AM", driver: "Ramesh Kumar", contact: "9876543210", seats: 40 },
@@ -11,11 +13,15 @@ const initialRoutes = [
 const statusColors = { "On Time": "bg-green-100 text-green-700", Delayed: "bg-red-100 text-red-700", Cancelled: "bg-gray-100 text-gray-600" };
 
 const TransportManagement = ({ isAdmin }) => {
-  const [routes, setRoutes] = useState(initialRoutes);
+  const [routes, setRoutes] = useState(() => {
+    try { const s = localStorage.getItem(STORAGE_KEY); return s ? JSON.parse(s) : initialRoutes; } catch { return initialRoutes; }
+  });
   const [showForm, setShowForm] = useState(false);
-  const [transportPref, setTransportPref] = useState(null); // "own" | "college"
+  const [transportPref, setTransportPref] = useState(null);
   const [enrolledRoute, setEnrolledRoute] = useState(null);
   const [form, setForm] = useState({ routeNo: "", from: "", to: "", departure: "", arrival: "", driver: "", contact: "", seats: "" });
+
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(routes)); }, [routes]);
 
   const handleAdd = (e) => {
     e.preventDefault();

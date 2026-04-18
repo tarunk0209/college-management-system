@@ -1,162 +1,101 @@
-import React from "react";
-import { Fa1 } from "react-icons/fa6";
+import React, { useState } from "react";
 import api from "../utils/api";
 import { useCollege } from "../utils/GlobalContext";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
-const AddBooks = () => {
-  const [formsData, setFormsData] = React.useState({
-    bookName: "",
-    description: "",
-    isbnNumber: "",
-    category: "",
-    book: "",
-  });
+const DEGREE_TYPES = ["B.Tech", "M.Tech", "MBA", "BCA", "MCA", "B.Sc", "M.Sc", "B.Com", "Other"];
 
-  const [errors, setErrors] = React.useState({});
-  
+const AddBooks = () => {
+  const [form, setForm] = useState({ bookName: "", description: "", isbnNumber: "", category: "", author: "", degreeType: "B.Tech", book: null });
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const { bearerHeader, getAllBooks } = useCollege();
+  const navigate = useNavigate();
+
   const handleChange = (e) => {
     const { name, value, files } = e.target;
-    setFormsData({ ...formsData, [name]: value });
-    if (files) {
-      setFormsData({ ...formsData, [name]: files[0] });
-    }
+    setForm((p) => ({ ...p, [name]: files ? files[0] : value }));
   };
-  const navigateTo=useNavigate();
-const {bearerHeader,getAllBooks}=useCollege();
-  const validateForm = () => {
-    const newErrors = {};
 
-    // Name Validation
-    if (!formsData.bookName) newErrors.bookName = "Book Name is required";
-if (!formsData.description) newErrors.description = "Description is required";
-if (!formsData.isbnNumber) newErrors.isbnNumber = "ISBN Number is required";
-if (!formsData.category) newErrors.category = "Category is required";
-if (!formsData.book) newErrors.book = "Book is required";
-
-    if (Object.keys(newErrors).length === 0) {
-      setErrors(newErrors);
-      return true;  // Form is valid
-    }
-
-   
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;  // If no errors, form is valid
+  const validate = () => {
+    const e = {};
+    if (!form.bookName) e.bookName = "Book name is required";
+    if (!form.isbnNumber) e.isbnNumber = "ISBN is required";
+    if (!form.category) e.category = "Category is required";
+    if (!form.book) e.book = "Book image is required";
+    setErrors(e);
+    return Object.keys(e).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!validateForm()) return;  // If form is invalid, do not submit
-
+    if (!validate()) return;
+    setLoading(true);
     const formData = new FormData();
-    formData.append("bookName", formsData.bookName);
-    formData.append("description", formsData.description);
-    formData.append("isbnNumber", formsData.isbnNumber);
-    formData.append("category", formsData.category);
-    formData.append("book", formsData.book);
-
+    Object.entries(form).forEach(([k, v]) => { if (v) formData.append(k, v); });
     try {
-   await  api.post("/college/library/add/books", formData,bearerHeader );
-        toast.success("Book Added Successfully");
-        setFormsData({
-          bookName: "",
-          description: "",
-          isbnNumber: "",
-          category: "",
-          book: "",
-     
-        });
-        getAllBooks()
-        navigateTo("/admin/library");
+      await api.post("/college/library/add/books", formData, bearerHeader);
+      toast.success("Book added successfully!");
+      getAllBooks();
+      navigate("/admin/library");
+    } catch {
+      toast.error("Failed to add book");
+    } finally {
+      setLoading(false);
     }
-  
-   catch (error) {
-      console.error("Error:", error);
-   }
   };
 
   return (
-    <div>
-      <div className=" w-full">
-        <h1 className="text-center font-bold text-3xl mt-5">Add Books</h1>
-        <div className="min-h-screen md:w-3/4 lg:w-1/2 sm:w-full xl:w-1/2 mx-auto p-4 animating">
-          <form onSubmit={handleSubmit}>
-            <div className="flex flex-col border rounded-lg border-gray-300 p-6 shadow-lg shadow-gray-300">
-              <div className="">
-                <label htmlFor="name" className="block">Book Name</label>
-                <input
-                  type="text"
-                  id="name"
-                  placeholder="e.g. Fluid Mechanics, Engineering Mechanics"
-                  name="bookName"
-                  value={formsData.bookName}
-                  onChange={handleChange}
-                  className={`w-full border p-2 rounded-lg focus:outline-none ${errors.bookName ? 'border-red-500' : 'border-gray-300'} focus:bg-purple-100 focus:border-green-300 caret-green-400`}
-                />
-                {errors.bookName && <span className="text-red-500 text-sm">{errors.bookName}</span>}
-              </div>
-             
-              <div className="block">
-                <label htmlFor="isbn" className="block">ISBN Number</label>
-                <input
-                  type="text"
-                  id="isbn"
-               value={formsData.isbnNumber}
-                  placeholder="e.g. 978-0-13-601926-4"
-                  onChange={handleChange}
-                  name="isbnNumber"
-                  className={`w-full border p-2 rounded-lg focus:outline-none ${errors.isbnNumber ? 'border-red-500' : 'border-gray-300'} focus:bg-purple-100 focus:border-green-300 caret-green-400`}
-                />
-                {errors.isbnNumber && <span className="text-red-500 text-sm">{errors.isbnNumber}</span>}
-              
-              </div>
-              <div className="block">
-                <label htmlFor="category" className="block">Category</label>
-                <input
-                  type="text"
-                  id="category"
-               value={formsData.category}
-                  placeholder="e.g. Research, Engineering"
-                  onChange={handleChange}
-                  name="category"
-                  className={`w-full border p-2 rounded-lg focus:outline-none ${errors.isbnNumber ? 'border-red-500' : 'border-gray-300'} focus:bg-purple-100 focus:border-green-300 caret-green-400`}
-                />
-                {errors.category && <span className="text-red-500 text-sm">{errors.category}</span>}
-              
-              </div>
-              <div className="block">
-                <label htmlFor="image" className="block">Photo</label>
-                <input
-                  type="file"
-                  onChange={handleChange}
-                  id="image"
-                  name="book"
-                  accept=".png, .jpg, .jpeg"
-                  className={`w-full border p-2 rounded-lg focus:outline-none ${errors.image ? 'border-red-500' : 'border-gray-300'} focus:bg-purple-100 focus:border-green-300 caret-green-400`}
-                />
-                {errors.book&& <span className="text-red-500 text-sm">{errors.book}</span>}
-              </div>
-              <div className="block">
-                <label htmlFor="description" className="block">Description</label>
-                <textarea
-                  onChange={handleChange}
-                  id="description"
-                 value={formsData.description}
-                  placeholder="e.g. This book is about fluid mechanics"
-                  name="description"
-                  className={`w-full border p-2 rounded-lg focus:outline-none ${errors.address ? 'border-red-500' : 'border-gray-300'} focus:bg-purple-100 focus:border-green-300 caret-green-400`}
-                />
-                {errors.description&& <span className="text-red-500 text-sm">{errors.description}</span>}
-              </div>
-              <button type="submit" className="p-3 rounded-lg bg-green-400 text-white">
-                Submit
-              </button>
+    <div className="max-w-2xl mx-auto">
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-gray-800">Add Book</h2>
+        <p className="text-gray-500 text-sm mt-1">Add a new book to the library.</p>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {[
+            ["bookName", "Book Name *", "text", "e.g. Fluid Mechanics"],
+            ["isbnNumber", "ISBN Number *", "text", "e.g. 978-0-13-601926-4"],
+            ["category", "Subject / Category *", "text", "e.g. Engineering, Research"],
+            ["author", "Author Name", "text", "e.g. R.K. Bansal"],
+          ].map(([name, label, type, ph]) => (
+            <div key={name}>
+              <label className="text-sm font-semibold text-gray-700 mb-1 block">{label}</label>
+              <input type={type} name={name} value={form[name]} onChange={handleChange} placeholder={ph}
+                className={`w-full border px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 ${errors[name] ? "border-red-400" : "border-gray-200"}`} />
+              {errors[name] && <p className="text-red-500 text-xs mt-1">{errors[name]}</p>}
             </div>
-          </form>
-        </div>
+          ))}
+
+          <div>
+            <label className="text-sm font-semibold text-gray-700 mb-1 block">Degree Type</label>
+            <select name="degreeType" value={form.degreeType} onChange={handleChange}
+              className="w-full border border-gray-200 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+              {DEGREE_TYPES.map((d) => <option key={d}>{d}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-sm font-semibold text-gray-700 mb-1 block">Book Cover Image *</label>
+            <input type="file" name="book" accept=".png,.jpg,.jpeg" onChange={handleChange}
+              className={`w-full border px-4 py-2.5 rounded-xl text-sm focus:outline-none ${errors.book ? "border-red-400" : "border-gray-200"}`} />
+            {errors.book && <p className="text-red-500 text-xs mt-1">{errors.book}</p>}
+          </div>
+
+          <div>
+            <label className="text-sm font-semibold text-gray-700 mb-1 block">Description</label>
+            <textarea name="description" value={form.description} onChange={handleChange} rows={3}
+              placeholder="Brief description of the book..."
+              className="w-full border border-gray-200 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 resize-none" />
+          </div>
+
+          <button type="submit" disabled={loading}
+            className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
+            {loading ? <><svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg> Adding...</> : "Add Book"}
+          </button>
+        </form>
       </div>
     </div>
   );

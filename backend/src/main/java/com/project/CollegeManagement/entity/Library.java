@@ -23,4 +23,6 @@ public class Library
     private String isbnNumber;
     private String category;
     private String book;
+    private String author;
+    private String degreeType;
 }

@@ -3,7 +3,7 @@ import api from "../utils/api";
 import { useCollege } from "../utils/GlobalContext";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
-import { FaUserGraduate, FaChalkboardTeacher, FaEye, FaEyeSlash, FaCamera } from "react-icons/fa";
+import { FaUserGraduate, FaChalkboardTeacher, FaEye, FaEyeSlash, FaCamera, FaSync } from "react-icons/fa";
 
 const Field = ({ label, error, children, span }) => (
   <div className={`flex flex-col gap-1 ${span ? "sm:col-span-2" : ""}`}>
@@ -13,10 +13,22 @@ const Field = ({ label, error, children, span }) => (
   </div>
 );
 
-const inp = (err) => `w-full border px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition ${err ? "border-red-400 bg-red-50" : "border-gray-200"}`;
+const inp = (err) =>
+  `w-full border px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition ${err ? "border-red-400 bg-red-50" : "border-gray-200"}`;
+
+const generateRollNumber = (role) => {
+  const year = new Date().getFullYear();
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  const prefix = role === "Teacher" ? "TCH" : "STU";
+  return `${prefix}${year}${rand}`;
+};
 
 const AddStudent = () => {
-  const [form, setForm] = useState({ name: "", password: "", email: "", mobileNumber: "", address: "", role: "", image: null, department: "" });
+  const [form, setForm] = useState({
+    name: "", password: "", email: "", mobileNumber: "",
+    address: "", role: "", image: null, department: "", rollNumber: "",
+    degreeType: "", year: ""
+  });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
@@ -28,11 +40,21 @@ const AddStudent = () => {
   const handleChange = (e) => {
     const { name, value, files } = e.target;
     if (files) {
-      setForm(p => ({ ...p, [name]: files[0] }));
+      setForm((p) => ({ ...p, [name]: files[0] }));
       setPreview(URL.createObjectURL(files[0]));
     } else {
-      setForm(p => ({ ...p, [name]: value }));
+      setForm((p) => ({ ...p, [name]: value }));
     }
+  };
+
+  const handleRoleSelect = (role) => {
+    setForm((p) => ({ ...p, role, rollNumber: generateRollNumber(role) }));
+    setErrors((p) => ({ ...p, role: "" }));
+  };
+
+  const regenerateRoll = () => {
+    if (!form.role) { toast.error("Select a role first"); return; }
+    setForm((p) => ({ ...p, rollNumber: generateRollNumber(p.role) }));
   };
 
   const validate = () => {
@@ -47,6 +69,11 @@ const AddStudent = () => {
     if (!form.role) e.role = "Please select a role";
     if (!form.department.trim()) e.department = "Department is required";
     if (!form.address.trim()) e.address = "Address is required";
+    if (!form.rollNumber.trim()) e.rollNumber = "Roll number is required";
+    if (form.role === "Student") {
+      if (!form.degreeType) e.degreeType = "Degree type is required";
+      if (!form.year) e.year = "Year is required";
+    }
     if (!form.image) e.image = "Profile photo is required";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -65,6 +92,9 @@ const AddStudent = () => {
     fd.append("role", form.role);
     fd.append("image", form.image);
     fd.append("department", form.department);
+    fd.append("rollNumber", form.rollNumber);
+    if (form.degreeType) fd.append("degreeType", form.degreeType);
+    if (form.year) fd.append("year", form.year);
     try {
       const res = await api.post("/auth/signup", fd, bearerHeader);
       toast.success(res.data.msg);
@@ -72,7 +102,9 @@ const AddStudent = () => {
       nav(form.role === "Student" ? "/admin/student" : "/admin/faculty");
     } catch (err) {
       toast.error(err.response?.data?.msg || "Registration failed");
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -85,15 +117,15 @@ const AddStudent = () => {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
         <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-          {/* Role Picker - full width, cards */}
+          {/* Role Picker */}
           <div className="sm:col-span-2">
             <label className="text-sm font-semibold text-gray-700 mb-2 block">Select Role <span className="text-red-500">*</span></label>
             <div className="grid grid-cols-2 gap-3">
               {[
                 { value: "Student", icon: <FaUserGraduate className="w-6 h-6" />, desc: "Enroll as a student", color: "blue" },
                 { value: "Teacher", icon: <FaChalkboardTeacher className="w-6 h-6" />, desc: "Register as faculty", color: "purple" },
-              ].map(r => (
-                <button key={r.value} type="button" onClick={() => { setForm(p => ({ ...p, role: r.value })); setErrors(p => ({ ...p, role: "" })); }}
+              ].map((r) => (
+                <button key={r.value} type="button" onClick={() => handleRoleSelect(r.value)}
                   className={`flex items-center gap-3 p-4 rounded-xl border-2 transition text-left ${form.role === r.value
                     ? r.color === "blue" ? "border-blue-500 bg-blue-50" : "border-purple-500 bg-purple-50"
                     : "border-gray-200 hover:border-gray-300 bg-gray-50"}`}>
@@ -154,11 +186,47 @@ const AddStudent = () => {
             </div>
           </Field>
 
-          <Field label="Department *" error={errors.department}>
-            <input type="text" name="department" value={form.department} onChange={handleChange} placeholder="e.g. CSE, MECH, ECE" className={inp(errors.department)} />
+          <Field label="Department / Branch *" error={errors.department}>
+            <input type="text" name="department" value={form.department} onChange={handleChange} placeholder="e.g. CSE, MECH, ECE, MBA" className={inp(errors.department)} />
           </Field>
 
-          <Field label="Address *" error={errors.address}>
+          {form.role === "Student" && (
+            <Field label="Degree Type *" error={errors.degreeType}>
+              <select name="degreeType" value={form.degreeType} onChange={handleChange} className={inp(errors.degreeType)}>
+                <option value="">Select degree type</option>
+                {["B.Tech", "M.Tech", "MBA", "BCA", "MCA", "B.Sc", "M.Sc", "B.Com", "B.E", "Diploma"].map(d => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+            </Field>
+          )}
+
+          {form.role === "Student" && (
+            <Field label="Year *" error={errors.year}>
+              <select name="year" value={form.year} onChange={handleChange} className={inp(errors.year)}>
+                <option value="">Select year</option>
+                {["1st Year", "2nd Year", "3rd Year", "4th Year"].map(y => (
+                  <option key={y}>{y}</option>
+                ))}
+              </select>
+            </Field>
+          )}
+
+          {/* Roll Number with auto-generate */}
+          <Field label="Roll Number *" error={errors.rollNumber}>
+            <div className="flex gap-2">
+              <input type="text" name="rollNumber" value={form.rollNumber} onChange={handleChange}
+                placeholder="e.g. STU20251234 or enter manually"
+                className={`flex-1 border px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition font-mono ${errors.rollNumber ? "border-red-400 bg-red-50" : "border-gray-200"}`} />
+              <button type="button" onClick={regenerateRoll} title="Auto-generate roll number"
+                className="px-3 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 rounded-xl transition">
+                <FaSync className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-gray-400 mt-0.5">Click 🔄 to auto-generate, or type manually</p>
+          </Field>
+
+          <Field label="Address *" error={errors.address} span>
             <textarea name="address" value={form.address} onChange={handleChange} placeholder="Full address" rows={2} className={inp(errors.address)} />
           </Field>
 

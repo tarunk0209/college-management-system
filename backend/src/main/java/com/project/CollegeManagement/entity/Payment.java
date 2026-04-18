@@ -27,6 +27,8 @@ public class Payment {
     private LocalDate paymentDate;
     private String paymentMethod;
     private String status;
+    private String transactionId;
+    private String description;
 
 
 

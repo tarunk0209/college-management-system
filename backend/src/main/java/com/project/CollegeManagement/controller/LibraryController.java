@@ -8,8 +8,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 
@@ -30,16 +28,19 @@ public class LibraryController
         HashMap<String,Object> res = new HashMap<>();
         try
         {
-            String filepath = Paths.get("").toAbsolutePath().toString();
-            Path booksPath = Paths.get(filepath,"src","main","resources","static","books",library.getBook().getOriginalFilename());
-            String bookUrl = library.getBook().getOriginalFilename();
-            library.getBook().transferTo(booksPath);
+            String uploadDir = System.getProperty("user.dir") + java.io.File.separator + "src" + java.io.File.separator + "main" + java.io.File.separator + "resources" + java.io.File.separator + "static" + java.io.File.separator + "books";
+            java.io.File uploadDirFile = new java.io.File(uploadDir);
+            if (!uploadDirFile.exists()) uploadDirFile.mkdirs();
+            String bookUrl = System.currentTimeMillis() + "_" + library.getBook().getOriginalFilename();
+            library.getBook().transferTo(new java.io.File(uploadDir + java.io.File.separator + bookUrl));
 
             Library library1 = Library.builder()
                     .bookName(library.getBookName())
                     .description(library.getDescription())
                     .category(library.getCategory())
                     .isbnNumber(library.getIsbnNumber())
+                    .author(library.getAuthor())
+                    .degreeType(library.getDegreeType())
                     .book(bookUrl)
                     .build();
 

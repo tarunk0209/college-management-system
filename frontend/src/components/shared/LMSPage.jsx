@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { FaPlay, FaFileAlt, FaClipboardList, FaLock, FaCheckCircle, FaStar, FaClock, FaPlus, FaTrash } from "react-icons/fa";
 import { MdOndemandVideo, MdQuiz } from "react-icons/md";
 import { toast } from "react-toastify";
@@ -40,14 +40,20 @@ const initialCourses = [
 const typeIcons = { video: <FaPlay className="w-3 h-3" />, notes: <FaFileAlt className="w-3 h-3" />, quiz: <MdQuiz className="w-3 h-3" /> };
 const typeColors = { video: "bg-blue-100 text-blue-600", notes: "bg-green-100 text-green-600", quiz: "bg-purple-100 text-purple-600" };
 
+const LMS_KEY = "cms_lms_courses";
+
 const LMSPage = ({ isAdmin }) => {
-  const [courses, setCourses] = useState(initialCourses);
+  const [courses, setCourses] = useState(() => {
+    try { const s = localStorage.getItem(LMS_KEY); return s ? JSON.parse(s) : initialCourses; } catch { return initialCourses; }
+  });
   const [selected, setSelected] = useState(null);
   const [activeLesson, setActiveLesson] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [quizActive, setQuizActive] = useState(false);
   const [quizScore, setQuizScore] = useState(null);
   const [form, setForm] = useState({ title: "", instructor: "", category: "", duration: "" });
+
+  useEffect(() => { localStorage.setItem(LMS_KEY, JSON.stringify(courses)); }, [courses]);
 
   const markComplete = (courseId, lectureId) => {
     setCourses(p => p.map(c => c.id === courseId ? {

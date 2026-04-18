@@ -16,5 +16,7 @@ public class LibraryDto
     private String description;
     private String isbnNumber;
     private String category;
+    private String author;
+    private String degreeType;
     private MultipartFile book;
 }

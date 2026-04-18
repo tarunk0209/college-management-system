@@ -60,6 +60,9 @@ public class AuthenticationController
             @RequestParam("role") String role,
             @RequestParam("address") String address,
             @RequestParam("department") String department,
+            @RequestParam(value = "rollNumber", required = false) String rollNumber,
+            @RequestParam(value = "degreeType", required = false) String degreeType,
+            @RequestParam(value = "year", required = false) String year,
             @RequestParam("image") MultipartFile image) {
 
         HashMap<String, Object> res = new HashMap<>();
@@ -88,6 +91,9 @@ public class AuthenticationController
                     .department(department)
                     .address(address)
                     .image(fileName)
+                    .rollNumber(rollNumber)
+                    .degreeType(degreeType)
+                    .year(year)
                     .build();
 
             authenticationService.signup(user);

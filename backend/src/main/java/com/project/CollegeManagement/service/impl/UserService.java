@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +43,18 @@ public class UserService implements IUserService
     @Autowired
     private IResultRepository resultRepository;
 
+    @Autowired
+    private IAssignmentRepository assignmentRepository;
+
+    @Autowired
+    private ITimetableRepository timetableRepository;
+
+    @Autowired
+    private IAcademyRepository academyRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
     @Override
     public void insertAdminUser()
     {
@@ -68,6 +82,7 @@ public class UserService implements IUserService
     @Transactional
     public void deleteUserById(Long id) {
         // Delete all linked records first to avoid FK constraint violations
+        try { entityManager.createNativeQuery("DELETE FROM timetable_students WHERE student_id = :id").setParameter("id", id).executeUpdate(); } catch (Exception ignored) {}
         try { attendanceRepository.deleteAll(attendanceRepository.findByStudentId(id)); } catch (Exception ignored) {}
         try { backlogRepository.deleteAll(backlogRepository.findByStudentId(id)); } catch (Exception ignored) {}
         try { leaveRepository.deleteAll(leaveRepository.findByStudentId(id)); } catch (Exception ignored) {}
@@ -75,6 +90,9 @@ public class UserService implements IUserService
         try { assignmentSubmissionRepository.deleteAll(assignmentSubmissionRepository.findByStudentId(id)); } catch (Exception ignored) {}
         try { feedbackRepository.deleteAll(feedbackRepository.findByStudentId(id)); } catch (Exception ignored) {}
         try { resultRepository.deleteAll(resultRepository.findByStudentId(id)); } catch (Exception ignored) {}
+        try { assignmentRepository.deleteAll(assignmentRepository.findByTeacherId(id)); } catch (Exception ignored) {}
+        try { timetableRepository.deleteAll(timetableRepository.findByTeacherId(id)); } catch (Exception ignored) {}
+        try { academyRepository.deleteAll(academyRepository.findByInstructorId(id)); } catch (Exception ignored) {}
         repository.deleteById(id);
     }
 

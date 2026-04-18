@@ -36,16 +36,49 @@ public class PaymentController {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User user = (User) authentication.getPrincipal();
         try {
+            if (payment.getAmount() == null || payment.getAmount().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                res.put("success", false);
+                res.put("err", "Invalid payment amount");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(res);
+            }
             payment.setStudentId(user.getId());
             payment.setPaymentDate(LocalDate.now());
-            if (payment.getStatus() == null) payment.setStatus("Paid");
+            payment.setStatus("Paid");
+            payment.setTransactionId("TXN" + System.currentTimeMillis());
             paymentService.makePayment(payment);
             res.put("success", true);
             res.put("msg", "Payment successful");
+            res.put("transactionId", payment.getTransactionId());
             return ResponseEntity.ok(res);
         } catch (Exception e) {
             res.put("success", false);
             res.put("err", "Payment failed: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
+        }
+    }
+
+    @GetMapping("/fee/summary")
+    @PreAuthorize("hasAuthority('Student')")
+    public ResponseEntity<?> getFeeSummary() {
+        HashMap<String, Object> res = new HashMap<>();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User user = (User) authentication.getPrincipal();
+        try {
+            List<Payment> payments = paymentService.getPaymentsByStudentId(user.getId());
+            java.math.BigDecimal totalPaid = payments.stream()
+                .filter(p -> "Paid".equals(p.getStatus()))
+                .map(p -> p.getAmount() != null ? p.getAmount() : java.math.BigDecimal.ZERO)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            java.math.BigDecimal totalFee = new java.math.BigDecimal("50000");
+            java.math.BigDecimal due = totalFee.subtract(totalPaid).max(java.math.BigDecimal.ZERO);
+            res.put("success", true);
+            res.put("totalFee", totalFee);
+            res.put("totalPaid", totalPaid);
+            res.put("dueAmount", due);
+            return ResponseEntity.ok(res);
+        } catch (Exception e) {
+            res.put("success", false);
+            res.put("err", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
         }
     }
